@@ -6,5 +6,12 @@
   "action": {
     "default_title": "Safari RSS Viewer",
     "default_popup": "popup.html"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["parser.js", "content.js"],
+      "run_at": "document_end"
+    }
+  ]
 }

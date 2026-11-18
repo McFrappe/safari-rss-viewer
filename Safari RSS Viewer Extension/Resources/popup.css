@@ -1,3 +1,4 @@
 :root { color-scheme: light dark; }
 body { margin: 0; padding: 16px 24px; font: -apple-system-body; width: max-content; }
 h1 { font-size: 1.25rem; margin: 0; }
+p { margin: 8px 0 0; max-width: 320px; }

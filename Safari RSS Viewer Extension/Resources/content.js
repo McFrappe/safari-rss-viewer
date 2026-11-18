@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   "use strict";
 
   // Content types a feed is served with when Safari parses it as XML.
@@ -13,15 +13,28 @@
   // Start of a feed shown as plain text (served as text/plain or similar).
   const FEED_TEXT_START = /^\s*(<\?xml|<rss[\s>]|<feed[\s>]|<rdf:RDF[\s>])/;
 
-  // Returns what to pass to parseFeed, or null when the page is not a feed candidate.
+  // Returns true when the page is a feed candidate.
   // parseFeed owns format detection: it throws for XML that is not a feed.
-  function feedInput() {
-    if (XML_TYPES.has(document.contentType)) return document;
+  function isCandidate() {
+    if (XML_TYPES.has(document.contentType)) return true;
     if (document.contentType === "text/plain") {
       const text = document.body ? document.body.textContent : "";
-      if (FEED_TEXT_START.test(text)) return text;
+      return FEED_TEXT_START.test(text);
     }
-    return null;
+    return false;
+  }
+
+  // Returns what to pass to parseFeed for a candidate page.
+  async function feedInput() {
+    if (document.contentType === "text/plain") return document.body.textContent;
+    // Safari replaces an XML document that has no stylesheet with its own HTML tree view,
+    // so the original XML is no longer in the DOM. Download it again (usually from cache).
+    if (document.documentElement.localName === "html") {
+      const response = await fetch(location.href, { cache: "force-cache" });
+      if (!response.ok) throw new Error(`Refetching the feed failed: HTTP ${response.status}`);
+      return response.text();
+    }
+    return document;
   }
 
   // Detection result, reported to the popup on request.
@@ -31,13 +44,12 @@
     if (message && message.type === "getFeedStatus") return Promise.resolve(status);
   });
 
-  const input = feedInput();
-  if (input === null) return;
+  if (!isCandidate()) return;
   status.detected = true;
 
   let feed;
   try {
-    feed = parseFeed(input, location.href);
+    feed = parseFeed(await feedInput(), location.href);
   } catch (err) {
     status.error = String(err && err.message || err);
     console.info("[Safari RSS Viewer] not a feed or parse failed:", err);
@@ -46,6 +58,5 @@
   status.title = feed.title;
   status.itemCount = feed.items.length;
 
-  // TODO: render the feed in place of the XML.
-  console.log("[Safari RSS Viewer] parsed feed:", feed);
+  renderFeed(feed);
 })();

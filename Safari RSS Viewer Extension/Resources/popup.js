@@ -15,6 +15,8 @@
 
   if (!status || !status.detected) {
     statusEl.textContent = "No feed on this page.";
+  } else if (status.itemCount === undefined && !status.error) {
+    statusEl.textContent = `Feed detected (${status.contentType}), loading…`;
   } else if (status.error) {
     statusEl.textContent = `Feed detected (${status.contentType}), but parsing failed: ${status.error}`;
   } else {

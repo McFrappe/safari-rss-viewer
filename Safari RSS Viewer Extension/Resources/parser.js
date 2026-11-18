@@ -4,7 +4,7 @@
   const NS = {
     atom: "http://www.w3.org/2005/Atom",
     rdf: "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
-    rss1: "http://purl.org/rss/1.0/",
+    rss1: "http://purl.org/rss/.0/",
     content: "http://purl.org/rss/1.0/modules/content/",
     dc: "http://purl.org/dc/elements/1.1/",
     xhtml: "http://www.w3.org/1999/xhtml",

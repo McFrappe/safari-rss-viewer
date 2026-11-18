@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>parseFeed tests</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 14px -apple-system, system-ui, sans-serif; margin: 24px; }
+    .case { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid; }
+    .pass { border-color: #2a9d4b; }
+    .fail { border-color: #d64545; }
+    pre { margin: 4px 0 0; white-space: pre-wrap; font-size: 12px; }
+  </style>
+  <script src="../Safari%20RSS%20Viewer%20Extension/Resources/parser.js"></script>
+</head>
+<body>
+  <h1>parseFeed tests</h1>
+  <p id="summary"></p>
+  <div id="results"></div>
+
+<script>
+// Every case calls parseFeed(xml, BASE_URL). BASE_URL stands in for the feed's own URL.
+// `expect` is a partial match: only listed fields are checked.
+// A Date is compared by toISOString(). A function is a predicate on the actual value.
+const BASE_URL = "https://example.com/feed.xml";
+
+const cases = [
+  {
+    name: "RSS 2.0: content:encoded, CDATA, dc:creator, atom:link in channel",
+    xml: `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/"
+     xmlns:dc="http://purl.org/dc/elements/1.1/"
+     xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Example Blog</title>
+    <link>https://example.com/</link>
+    <atom:link href="https://example.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Posts about things</description>
+    <item>
+      <title>First post</title>
+      <link>https://example.com/posts/1</link>
+      <guid isPermaLink="false">post-1</guid>
+      <pubDate>Wed, 18 Nov 2026 09:00:00 GMT</pubDate>
+      <dc:creator>Alex</dc:creator>
+      <description><![CDATA[<p>Short <em>summary</em></p>]]></description>
+      <content:encoded><![CDATA[<p>Full <strong>article</strong> body</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Second post</title>
+      <link>https://example.com/posts/2</link>
+      <pubDate>Mon, 16 Nov 2026 12:30:00 +0000</pubDate>
+      <description>Plain description</description>
+    </item>
+  </channel>
+</rss>`,
+    expect: {
+      format: "rss",
+      title: "Example Blog",
+      link: "https://example.com/",
+      description: "Posts about things",
+      items: [
+        {
+          id: "post-1",
+          title: "First post",
+          link: "https://example.com/posts/1",
+          date: "2026-11-18T09:00:00.000Z",
+          author: "Alex",
+          summary: { type: "html", value: "<p>Short <em>summary</em></p>" },
+          content: { type: "html", value: "<p>Full <strong>article</strong> body</p>" },
+        },
+        {
+          id: "https://example.com/posts/2", // no guid: falls back to link
+          title: "Second post",
+          date: "2026-11-16T12:30:00.000Z",
+          content: null,
+        },
+      ],
+    },
+  },
+
+  {
+    name: "RSS 2.0: relative link, missing fields, unsafe link dropped",
+    xml: `<rss version="2.0">
+  <channel>
+    <title>Sparse</title>
+    <link>https://example.com/</link>
+    <item>
+      <link>/posts/relative</link>
+    </item>
+    <item>
+      <title>Bad link</title>
+      <link>javascript:alert(1)</link>
+      <pubDate>not a date</pubDate>
+    </item>
+  </channel>
+</rss>`,
+    expect: {
+      format: "rss",
+      items: [
+        { title: "", link: "https://example.com/posts/relative", date: null, summary: null },
+        { title: "Bad link", link: null, date: null },
+      ],
+    },
+  },
+
+  {
+    name: "Atom: text types, rel=alternate vs self, <source> inside entry, xml:base",
+    xml: `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://blog.example.org/">
+  <title type="text">Atom Example</title>
+  <link rel="self" href="https://blog.example.org/atom.xml"/>
+  <link href="https://blog.example.org/"/>
+  <id>urn:uuid:feed-1</id>
+  <updated>2026-11-18T10:00:00Z</updated>
+  <entry>
+    <title type="html">Fish &amp;amp; Chips</title>
+    <link rel="edit" href="https://blog.example.org/edit/1"/>
+    <link rel="alternate" type="text/html" href="entries/1"/>
+    <id>urn:uuid:entry-1</id>
+    <updated>2026-11-18T10:00:00Z</updated>
+    <published>2026-11-17T08:00:00+02:00</published>
+    <author><name>Sam</name></author>
+    <summary type="html">&lt;p&gt;Escaped &lt;b&gt;HTML&lt;/b&gt;&lt;/p&gt;</summary>
+    <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Real <b>bold</b> markup</p></div></content>
+    <source>
+      <title>Original Source Feed</title>
+      <id>urn:uuid:source</id>
+    </source>
+  </entry>
+  <entry>
+    <title>Plain entry</title>
+    <link href="https://blog.example.org/entries/2"/>
+    <id>urn:uuid:entry-2</id>
+    <updated>2026-11-16T00:00:00Z</updated>
+    <content type="text">Just &lt;text&gt;, not HTML</content>
+  </entry>
+</feed>`,
+    expect: {
+      format: "atom",
+      title: "Atom Example",
+      link: "https://blog.example.org/",
+      items: [
+        {
+          id: "urn:uuid:entry-1",
+          title: "Fish &amp; Chips", // type="html": unescaped once, still HTML
+          link: "https://blog.example.org/entries/1",
+          author: "Sam",
+          summary: { type: "html", value: "<p>Escaped <b>HTML</b></p>" },
+          content: { type: "html", value: v => typeof v === "string" && v.includes(">bold</b>") },
+        },
+        {
+          id: "urn:uuid:entry-2",
+          title: "Plain entry",
+          link: "https://blog.example.org/entries/2",
+          date: "2026-11-16T00:00:00.000Z",
+          content: { type: "text", value: "Just <text>, not HTML" },
+        },
+      ],
+    },
+  },
+
+  {
+    name: "RSS 1.0 (RDF) with dc:date",
+    xml: `<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns="http://purl.org/rss/1.0/"
+         xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://example.net/">
+    <title>RDF Feed</title>
+    <link>https://example.net/</link>
+    <description>An RSS 1.0 feed</description>
+    <items>
+      <rdf:Seq><rdf:li rdf:resource="https://example.net/a"/></rdf:Seq>
+    </items>
+  </channel>
+  <item rdf:about="https://example.net/a">
+    <title>Item A</title>
+    <link>https://example.net/a</link>
+    <description>About A</description>
+    <dc:date>2026-11-15T07:45:00Z</dc:date>
+    <dc:creator>Robin</dc:creator>
+  </item>
+</rdf:RDF>`,
+    expect: {
+      format: "rdf",
+      title: "RDF Feed",
+      link: "https://example.net/",
+      items: [
+        {
+          title: "Item A",
+          link: "https://example.net/a",
+          date: "2026-11-15T07:45:00.000Z",
+          author: "Robin",
+        },
+      ],
+    },
+  },
+
+  {
+    name: "Empty RSS channel",
+    xml: `<rss version="2.0"><channel><title>Nothing yet</title></channel></rss>`,
+    expect: { format: "rss", title: "Nothing yet", items: [] },
+  },
+
+  {
+    name: "Malformed XML throws",
+    xml: `<rss version="2.0"><channel><title>Broken</channel></rss>`,
+    throws: true,
+  },
+
+  {
+    name: "Non-feed document throws",
+    xml: `<html xmlns="http://www.w3.org/1999/xhtml"><body>Not a feed</body></html>`,
+    throws: true,
+  },
+];
+
+// Returns a list of mismatch messages; empty means the actual value matches.
+function compare(actual, expected, path) {
+  if (typeof expected === "function") {
+    return expected(actual) ? [] : [`${path}: predicate failed on ${JSON.stringify(actual)}`];
+  }
+  if (actual instanceof Date) {
+    const iso = isNaN(actual) ? "Invalid Date" : actual.toISOString();
+    return iso === expected ? [] : [`${path}: expected ${expected}, got ${iso}`];
+  }
+  if (Array.isArray(expected)) {
+    if (!Array.isArray(actual)) return [`${path}: expected array, got ${JSON.stringify(actual)}`];
+    const errors = actual.length === expected.length ? []
+      : [`${path}.length: expected ${expected.length}, got ${actual.length}`];
+    expected.forEach((e, i) => errors.push(...compare(actual[i], e, `${path}[${i}]`)));
+    return errors;
+  }
+  if (expected !== null && typeof expected === "object") {
+    if (actual === null || typeof actual !== "object") {
+      return [`${path}: expected object, got ${JSON.stringify(actual)}`];
+    }
+    return Object.keys(expected).flatMap(k => compare(actual[k], expected[k], `${path}.${k}`));
+  }
+  return actual === expected ? [] : [`${path}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`];
+}
+
+function run(testCase) {
+  let result;
+  try {
+    result = parseFeed(testCase.xml, BASE_URL);
+  } catch (err) {
+    return testCase.throws ? [] : [`threw: ${err.message}`];
+  }
+  if (testCase.throws) return ["expected an exception, got a result"];
+  return compare(result, testCase.expect, "feed");
+}
+
+const resultsEl = document.getElementById("results");
+let passed = 0;
+if (typeof parseFeed !== "function") {
+  document.getElementById("summary").textContent =
+    "parser.js did not load: open this file from tests/ so the relative path resolves.";
+  throw new Error("parseFeed is not defined");
+}
+for (const testCase of cases) {
+  const errors = run(testCase);
+  if (errors.length === 0) passed++;
+  const div = document.createElement("div");
+  div.className = "case " + (errors.length ? "fail" : "pass");
+  const title = document.createElement("strong");
+  title.textContent = (errors.length ? "FAIL  " : "PASS  ") + testCase.name;
+  div.append(title);
+  if (errors.length) {
+    const pre = document.createElement("pre");
+    pre.textContent = errors.join("\n");
+    div.append(pre);
+  }
+  resultsEl.append(div);
+}
+document.getElementById("summary").textContent = `${passed} / ${cases.length} passed`;
+</script>
+</body>
+</html>

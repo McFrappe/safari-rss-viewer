@@ -58,11 +58,9 @@
   status.title = feed.title;
   status.itemCount = feed.items.length;
 
-  // Read the theme before rendering so the page never flashes the wrong colors.
-  const { theme = "auto" } = await browser.storage.local.get("theme");
+  // Read settings before rendering so the page never flashes the wrong colors or width.
+  const settings = await loadSettings();
   renderFeed(feed);
-  applyTheme(theme);
-  browser.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes.theme) applyTheme(changes.theme.newValue || "auto");
-  });
+  applySettings(settings);
+  onSettingsChanged(applySettings);
 })();

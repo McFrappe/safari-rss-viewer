@@ -20,7 +20,7 @@
 
     const html = el("html", [
       el("head", [
-        el("style", ["body {\n  font-family: monospace\n}"]),
+        el("style", ["body {\n  font-family: monospace;\n  overflow-wrap: anywhere\n}"]),
         el("title", [feed.title || "Feed"]),
       ]),
       el("body", blocks.flatMap((block) => [...joinLines(block), br(), br()])),
@@ -28,10 +28,16 @@
     document.replaceChild(html, document.documentElement);
   }
 
-  // theme: "auto" | "light" | "dark". color-scheme switches the browser's default colors
-  // (background, text, links), so no other CSS is needed.
-  function applyTheme(theme) {
-    document.documentElement.style.colorScheme = theme === "light" || theme === "dark" ? theme : "light dark";
+  // Applies the settings present in `settings` (see settings.js) to the rendered page.
+  function applySettings({ theme, lineWidth }) {
+    // color-scheme switches the browser's default colors (background, text, links).
+    if (theme !== undefined) {
+      document.documentElement.style.colorScheme = theme === "light" || theme === "dark" ? theme : "light dark";
+    }
+    // The font is monospace, so 1ch is one character: lines wrap at lineWidth characters.
+    if (lineWidth !== undefined) {
+      document.body.style.maxWidth = `${lineWidth}ch`;
+    }
   }
 
   // [a, b, c] -> [a, <br/>, b, <br/>, c]
@@ -65,5 +71,5 @@
   }
 
   globalThis.renderFeed = renderFeed;
-  globalThis.applyTheme = applyTheme;
+  globalThis.applySettings = applySettings;
 })();

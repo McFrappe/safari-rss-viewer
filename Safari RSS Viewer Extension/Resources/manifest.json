@@ -11,7 +11,7 @@
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["parser.js", "render.js", "content.js"],
+      "js": ["settings.js", "parser.js", "render.js", "content.js"],
       "run_at": "document_end"
     }
   ]

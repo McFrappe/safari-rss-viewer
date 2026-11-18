@@ -1,13 +1,25 @@
 (async () => {
   "use strict";
 
-  // Theme for feed pages: "auto" (follow the system), "light" or "dark".
-  // Stored in browser.storage.local; content.js applies changes to open feed pages.
-  const { theme = "auto" } = await browser.storage.local.get("theme");
+  // Settings for feed pages (see settings.js). content.js applies changes to open feed pages.
+  const settings = await loadSettings();
+
   for (const radio of document.querySelectorAll('input[name="theme"]')) {
-    radio.checked = radio.value === theme;
-    radio.addEventListener("change", () => browser.storage.local.set({ theme: radio.value }));
+    radio.checked = radio.value === settings.theme;
+    radio.addEventListener("change", () => saveSetting("theme", radio.value));
   }
+
+  const lineWidthInput = document.querySelector('input[name="lineWidth"]');
+  lineWidthInput.value = settings.lineWidth;
+  lineWidthInput.addEventListener("change", () => {
+    // Save only whole numbers within the input's min/max; otherwise show the saved value again.
+    if (lineWidthInput.value !== "" && lineWidthInput.validity.valid) {
+      settings.lineWidth = Number(lineWidthInput.value);
+      saveSetting("lineWidth", settings.lineWidth);
+    } else {
+      lineWidthInput.value = settings.lineWidth;
+    }
+  });
 
   const statusEl = document.getElementById("status");
 

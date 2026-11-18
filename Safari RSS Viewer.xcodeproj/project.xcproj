@@ -30,6 +30,7 @@
           ],
         },
         { "path": "Assets.xcassets", "target-membership": [ "Safari RSS Viewer/resources" ] },
+        { "path": "AppIcon.icon", "target-membership": [ "Safari RSS Viewer/resources" ] },
         { "path": "Info.plist" },
         {
           "kind": "group",

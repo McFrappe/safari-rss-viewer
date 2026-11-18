@@ -7,29 +7,28 @@
     rss1: "http://purl.org/rss/1.0/",
     content: "http://purl.org/rss/1.0/modules/content/",
     dc: "http://purl.org/dc/elements/1.1/",
-    xhtml: "http://www.w3.org/1999/xhtml",
     xml: "http://www.w3.org/XML/1998/namespace",
   };
 
   // Parses an RSS 2.0, RSS 1.0 (RDF) or Atom feed.
   //   input:   XML string or an already-parsed Document.
   //   baseUrl: the feed's own URL, used to resolve relative links.
-  // Returns { format, title, link, description, items: [{ id, title, link, date, author, summary, content }] }.
-  // summary/content are { type: "text" | "html", value } or null. HTML values are unsanitized.
+  // Returns { title, link, description, items: [{ title, link, date, summary }] }.
+  // Text fields are plain text ("" when missing), links are absolute http(s) URLs or null,
+  // and date is a Date or null.
   // Throws on malformed XML or a document that is not a feed.
   function parseFeed(input, baseUrl) {
-    const doc = toDocument(input);
-    const root = doc.documentElement;
+    const root = toDocument(input).documentElement;
 
     if (root.localName === "rss" && root.namespaceURI === null) {
       const channel = child(root, null, "channel");
       if (!channel) throw new Error("RSS feed has no <channel>");
-      return parseRssLike("rss", null, channel, children(channel, null, "item"), baseUrl);
+      return parseRss(null, channel, children(channel, null, "item"), baseUrl);
     }
     if (root.localName === "RDF" && root.namespaceURI === NS.rdf) {
       const channel = child(root, NS.rss1, "channel");
       if (!channel) throw new Error("RSS 1.0 feed has no <channel>");
-      return parseRssLike("rdf", NS.rss1, channel, children(root, NS.rss1, "item"), baseUrl);
+      return parseRss(NS.rss1, channel, children(root, NS.rss1, "item"), baseUrl);
     }
     if (root.localName === "feed" && root.namespaceURI === NS.atom) {
       return parseAtom(root, baseUrl);
@@ -54,48 +53,31 @@
   }
 
   // RSS 2.0 (ns = null) and RSS 1.0 (ns = RSS 1.0 namespace) share the same element names.
-  function parseRssLike(format, ns, channel, itemEls, baseUrl) {
-    const feedBase = resolveBase(channel, baseUrl);
+  function parseRss(ns, channel, itemEls, baseUrl) {
     return {
-      format,
       title: text(child(channel, ns, "title")),
-      link: safeUrl(text(child(channel, ns, "link")), feedBase),
+      link: safeUrl(text(child(channel, ns, "link")), resolveBase(channel, baseUrl)),
       description: text(child(channel, ns, "description")),
-      items: itemEls.map((item) => {
-        const link = safeUrl(text(child(item, ns, "link")), resolveBase(item, baseUrl));
-        return {
-          id: text(child(item, ns, "guid")) || item.getAttributeNS(NS.rdf, "about") || link,
-          title: text(child(item, ns, "title")),
-          link,
-          date: parseDate(text(child(item, ns, "pubDate")) || text(child(item, NS.dc, "date"))),
-          author: text(child(item, NS.dc, "creator")) || text(child(item, ns, "author")),
-          summary: markup("html", child(item, ns, "description")),
-          content: markup("html", child(item, NS.content, "encoded")),
-        };
-      }),
+      items: itemEls.map((item) => ({
+        title: text(child(item, ns, "title")),
+        link: safeUrl(text(child(item, ns, "link")), resolveBase(item, baseUrl)),
+        date: parseDate(text(child(item, ns, "pubDate")) || text(child(item, NS.dc, "date"))),
+        summary: htmlText(child(item, ns, "description")) || htmlText(child(item, NS.content, "encoded")),
+      })),
     };
   }
 
   function parseAtom(feed, baseUrl) {
-    const feedAuthor = text(child(child(feed, NS.atom, "author"), NS.atom, "name"));
-    const title = (el) => (atomText(el) || { value: "" }).value;
     return {
-      format: "atom",
-      title: title(child(feed, NS.atom, "title")),
+      title: atomText(child(feed, NS.atom, "title")),
       link: atomLink(feed, baseUrl),
-      description: title(child(feed, NS.atom, "subtitle")),
-      items: children(feed, NS.atom, "entry").map((entry) => {
-        const link = atomLink(entry, baseUrl);
-        return {
-          id: text(child(entry, NS.atom, "id")) || link,
-          title: title(child(entry, NS.atom, "title")),
-          link,
-          date: parseDate(text(child(entry, NS.atom, "updated")) || text(child(entry, NS.atom, "published"))),
-          author: text(child(child(entry, NS.atom, "author"), NS.atom, "name")) || feedAuthor,
-          summary: atomText(child(entry, NS.atom, "summary")),
-          content: atomText(child(entry, NS.atom, "content")),
-        };
-      }),
+      description: atomText(child(feed, NS.atom, "subtitle")),
+      items: children(feed, NS.atom, "entry").map((entry) => ({
+        title: atomText(child(entry, NS.atom, "title")),
+        link: atomLink(entry, baseUrl),
+        date: parseDate(text(child(entry, NS.atom, "updated")) || text(child(entry, NS.atom, "published"))),
+        summary: atomText(child(entry, NS.atom, "summary")) || atomText(child(entry, NS.atom, "content")),
+      })),
     };
   }
 
@@ -108,23 +90,20 @@
     return link ? safeUrl(link.getAttribute("href"), resolveBase(link, baseUrl)) : null;
   }
 
-  // Atom text construct: type "text" (default), "html" (escaped HTML) or "xhtml" (inline XHTML in a <div>).
+  // Atom text construct as plain text. type="html" holds escaped HTML;
+  // type="text" (the default) and type="xhtml" read correctly as text content.
   function atomText(el) {
-    if (!el) return null;
+    if (!el) return "";
     const type = (el.getAttribute("type") || "text").toLowerCase();
-    if (type === "xhtml") {
-      const div = child(el, NS.xhtml, "div");
-      if (!div) return null;
-      const serializer = new XMLSerializer();
-      const value = Array.from(div.childNodes, (n) => serializer.serializeToString(n)).join("").trim();
-      return value ? { type: "html", value } : null;
-    }
-    return markup(type === "html" || type === "text/html" ? "html" : "text", el);
+    return type === "html" || type === "text/html" ? htmlText(el) : text(el);
   }
 
-  function markup(type, el) {
-    const value = text(el);
-    return value ? { type, value } : null;
+  // Text of an element that holds HTML (RSS description, content:encoded), as plain text.
+  // A "text/html" DOMParser document is inert: no scripts run and nothing loads.
+  function htmlText(el) {
+    const html = text(el);
+    if (!html) return "";
+    return new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
   }
 
   // Direct children only: nested elements (Atom <source>, atom:link in an RSS channel) must not match.

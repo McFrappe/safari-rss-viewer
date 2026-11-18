@@ -58,9 +58,5 @@
   status.title = feed.title;
   status.itemCount = feed.items.length;
 
-  // Read settings before rendering so the page never flashes the wrong colors or width.
-  const settings = await loadSettings();
-  renderFeed(feed);
-  applySettings(settings);
-  onSettingsChanged(applySettings);
+  await showFeed(feed);
 })();

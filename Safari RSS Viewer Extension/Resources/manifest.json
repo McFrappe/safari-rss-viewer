@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Safari RSS Viewer",
+  "description": "A Safari extension to view RSS content.",
+  "version": "1.0",
+  "action": {
+    "default_title": "Safari RSS Viewer",
+    "default_popup": "popup.html"
+  }
+}

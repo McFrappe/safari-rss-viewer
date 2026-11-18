@@ -37,26 +37,15 @@
     return document;
   }
 
-  // Detection result, reported to the popup on request.
-  const status = { detected: false, contentType: document.contentType };
-
-  browser.runtime.onMessage.addListener((message) => {
-    if (message && message.type === "getFeedStatus") return Promise.resolve(status);
-  });
-
   if (!isCandidate()) return;
-  status.detected = true;
 
   let feed;
   try {
     feed = parseFeed(await feedInput(), location.href);
   } catch (err) {
-    status.error = String(err && err.message || err);
     console.info("[Safari RSS Viewer] not a feed or parse failed:", err);
     return;
   }
-  status.title = feed.title;
-  status.itemCount = feed.items.length;
 
   await showFeed(feed);
 })();

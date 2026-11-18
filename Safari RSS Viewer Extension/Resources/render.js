@@ -28,6 +28,12 @@
     document.replaceChild(html, document.documentElement);
   }
 
+  // theme: "auto" | "light" | "dark". color-scheme switches the browser's default colors
+  // (background, text, links), so no other CSS is needed.
+  function applyTheme(theme) {
+    document.documentElement.style.colorScheme = theme === "light" || theme === "dark" ? theme : "light dark";
+  }
+
   // [a, b, c] -> [a, <br/>, b, <br/>, c]
   function joinLines(lines) {
     return lines.flatMap((line, i) => (i === 0 ? [line] : [br(), line]));
@@ -59,4 +65,5 @@
   }
 
   globalThis.renderFeed = renderFeed;
+  globalThis.applyTheme = applyTheme;
 })();

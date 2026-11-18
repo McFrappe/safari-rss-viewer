@@ -1,6 +1,14 @@
 (async () => {
   "use strict";
 
+  // Theme for feed pages: "auto" (follow the system), "light" or "dark".
+  // Stored in browser.storage.local; content.js applies changes to open feed pages.
+  const { theme = "auto" } = await browser.storage.local.get("theme");
+  for (const radio of document.querySelectorAll('input[name="theme"]')) {
+    radio.checked = radio.value === theme;
+    radio.addEventListener("change", () => browser.storage.local.set({ theme: radio.value }));
+  }
+
   const statusEl = document.getElementById("status");
 
   let status;

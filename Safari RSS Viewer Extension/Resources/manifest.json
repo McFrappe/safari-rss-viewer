@@ -7,6 +7,7 @@
     "default_title": "Safari RSS Viewer",
     "default_popup": "popup.html"
   },
+  "permissions": ["storage"],
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

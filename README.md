@@ -1,5 +1,10 @@
-# safari-rss-viewer
-A safari extension to view rss content
+<p align="center">
+  <img src="Safari%20RSS%20Viewer/Resources/Icon.png" width="128" alt="Safari RSS Viewer icon">
+</p>
+
+<h1 align="center">Safari RSS Viewer</h1>
+
+<p align="center">A Safari extension to view RSS content.</p>
 
 ## What it does
 

@@ -3,7 +3,7 @@
 
   // Feed page settings, edited in the popup and stored in browser.storage.local.
   //   theme:     "auto" (follow the system), "light" or "dark"
-  //   lineWidth: maximum characters per line on feed pages
+  //   lineWidth: maximum characters per line on feed pages, or "full" for the window width
   //   columnAlign: position of the text column on feed pages: "left", "center" or "right"
   //   textAlign: alignment of the lines in the text column: "left", "center" or "right"
   //   images:    where item images go: "hide", "top", "middle" or "bottom"

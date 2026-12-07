@@ -81,7 +81,7 @@ img {
     }
     // The font is monospace, so 1ch is one character: lines wrap at lineWidth characters.
     if (lineWidth !== undefined) {
-      document.body.style.maxWidth = `${lineWidth}ch`;
+      document.body.style.maxWidth = lineWidth === "full" ? "none" : `${lineWidth}ch`;
     }
     if (columnAlign !== undefined) {
       document.body.style.marginInline = COLUMN_MARGINS[columnAlign] ?? COLUMN_MARGINS.left;

@@ -1,10 +1,12 @@
 (() => {
   "use strict";
 
-  // A scaled-down copy of the page on the right edge, like the Xcode minimap.
-  // The highlighted box is the visible part of the page: drag it, or click anywhere, to scroll.
+  // A skeleton of the page on the right edge, like the Xcode minimap: each word is a bar and each
+  // image a box, at its place on the page, scaled down. The highlighted box is the visible part of
+  // the page: drag it, or click anywhere, to scroll.
   const XHTML = "http://www.w3.org/1999/xhtml";
   const WIDTH = 120;
+  const WORD = /\S+/g;
 
   const STYLE = `#minimap {
   position: fixed;
@@ -19,8 +21,10 @@
   user-select: none;
   touch-action: none
 }
-#minimap .content {
-  transform-origin: 0 0
+#minimap canvas {
+  display: block;
+  width: ${WIDTH}px;
+  height: 100vh
 }
 #minimap .view {
   position: absolute;
@@ -31,6 +35,7 @@
 
   let map = null;
   let frame = 0;
+  let layoutChanged = true;
 
   // The page replaces its whole document when it renders again, which removes the minimap.
   function setMinimap(enabled) {
@@ -42,24 +47,28 @@
     if (!enabled && map) remove();
   }
 
+  // Call after a change that can move text without resizing the page, such as text alignment.
+  function refreshMinimap() {
+    if (map) schedule(true);
+  }
+
   function create() {
-    const content = el("div", { class: "content", inert: "" });
-    content.append(...Array.from(document.body.childNodes, (node) => node.cloneNode(true)));
+    const canvas = el("canvas");
     const view = el("div", { class: "view" });
     const root = el("div", { id: "minimap", "aria-hidden": "true" });
-    root.append(content, view);
+    root.append(canvas, view);
     root.addEventListener("pointerdown", startDrag);
 
-    const style = el("style", {});
+    const style = el("style");
     style.textContent = STYLE;
     document.head.append(style);
     document.body.append(root);
     document.documentElement.style.paddingRight = `${WIDTH + 16}px`;
 
-    const observer = new ResizeObserver(schedule);
+    const observer = new ResizeObserver(() => schedule(true));
     observer.observe(document.body);
-    map = { root, content, view, style, observer, scale: 1, follow: 0 };
-    schedule();
+    map = { root, canvas, view, style, observer, shapes: [], scale: 1, follow: 0 };
+    schedule(true);
   }
 
   function remove() {
@@ -70,7 +79,8 @@
     map = null;
   }
 
-  function schedule() {
+  function schedule(relayout = false) {
+    layoutChanged ||= relayout;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(update);
   }
@@ -79,6 +89,10 @@
   // it moves per pixel the page scrolls, so its top and bottom line up with the page's.
   function update() {
     if (!map || !map.root.isConnected) return;
+    if (layoutChanged) {
+      map.shapes = measure();
+      layoutChanged = false;
+    }
     const width = document.body.getBoundingClientRect().width;
     const pageHeight = document.documentElement.scrollHeight;
     const viewHeight = window.innerHeight;
@@ -89,10 +103,73 @@
 
     map.scale = scale;
     map.follow = follow;
-    map.content.style.width = `${width}px`;
-    map.content.style.transform = `translateY(${-offset}px) scale(${scale})`;
+    draw(scale, offset, viewHeight);
     map.view.style.top = `${window.scrollY * scale - offset}px`;
     map.view.style.height = `${viewHeight * scale}px`;
+  }
+
+  // Returns a shape for each word and image: x from the body's left edge, y from the top of the page.
+  function measure() {
+    const origin = document.body.getBoundingClientRect();
+    const shapes = [];
+    const add = (rect, color, image) => {
+      if (rect.width === 0 || rect.height === 0) return;
+      shapes.push({
+        x: rect.left - origin.left,
+        y: rect.top + window.scrollY,
+        width: rect.width,
+        height: rect.height,
+        color,
+        image,
+      });
+    };
+
+    const range = document.createRange();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (map.root.contains(node)) continue;
+      const color = getComputedStyle(node.parentElement).color;
+      for (const word of node.data.matchAll(WORD)) {
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        for (const rect of range.getClientRects()) add(rect, color, false);
+      }
+    }
+    for (const img of document.body.querySelectorAll("img")) {
+      add(img.getBoundingClientRect(), getComputedStyle(document.body).color, true);
+    }
+    return shapes;
+  }
+
+  // Words are drawn as bars a little thinner than the text, so lines stay apart.
+  function draw(scale, offset, viewHeight) {
+    const canvas = map.canvas;
+    const ratio = window.devicePixelRatio || 1;
+    if (canvas.width !== WIDTH * ratio || canvas.height !== Math.round(viewHeight * ratio)) {
+      canvas.width = WIDTH * ratio;
+      canvas.height = Math.round(viewHeight * ratio);
+    }
+    const context = canvas.getContext("2d");
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, WIDTH, viewHeight);
+
+    for (const shape of map.shapes) {
+      const y = shape.y * scale - offset;
+      const height = shape.height * scale;
+      if (y + height < 0 || y > viewHeight) continue;
+      const x = shape.x * scale;
+      const width = Math.max(shape.width * scale, 1);
+      context.fillStyle = shape.color;
+      if (shape.image) {
+        context.globalAlpha = 0.2;
+        context.fillRect(x, y, width, height);
+      } else {
+        const bar = Math.max(height * 0.6, 1);
+        context.globalAlpha = 0.55;
+        context.fillRect(x, y + (height - bar) / 2, width, bar);
+      }
+    }
+    context.globalAlpha = 1;
   }
 
   // Grabbing the box keeps the pointer at the same place in it; a click elsewhere centers the box there.
@@ -110,14 +187,15 @@
     root.addEventListener("pointercancel", stop, { once: true });
   }
 
-  function el(tag, attrs) {
+  function el(tag, attrs = {}) {
     const node = document.createElementNS(XHTML, tag);
     for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
     return node;
   }
 
-  window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule);
+  window.addEventListener("scroll", () => schedule(), { passive: true });
+  window.addEventListener("resize", () => schedule(true));
 
   globalThis.setMinimap = setMinimap;
+  globalThis.refreshMinimap = refreshMinimap;
 })();

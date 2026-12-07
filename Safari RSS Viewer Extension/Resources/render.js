@@ -156,6 +156,7 @@ pre {
     if (minimap !== undefined) {
       setMinimap(minimap === "on");
     }
+    refreshMinimap();
   }
 
   // [a, b, c] -> [a, <br/>, b, <br/>, c]

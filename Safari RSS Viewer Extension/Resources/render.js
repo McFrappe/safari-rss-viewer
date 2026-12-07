@@ -28,17 +28,6 @@
 img {
   max-width: var(--image-max-width, 100%);
   height: auto
-}
-a.left {
-  float: left;
-  margin-right: 1ch
-}
-a.right {
-  float: right;
-  margin-left: 1ch
-}
-br.end {
-  clear: both
 }`;
 
   // Replaces the current document with the feed as monospace text lines separated by <br/>.
@@ -54,29 +43,28 @@ br.end {
         el("style", [STYLE]),
         el("title", [feed.title || "Feed"]),
       ]),
-      el("body", blocks.flatMap((block) => [...block, br(), el("br", [], { class: "end" })])),
+      el("body", blocks.flatMap((block) => [...block, br(), br()])),
     ]);
     document.replaceChild(html, document.documentElement);
   }
 
-  // left and right float the image beside the text; top, middle and bottom give it its own line.
+  // The image gets its own line: above the title (top), before the summary (middle) or after it (bottom).
   function itemBlock(item, imageLayout) {
     const title = link(item.title || "Untitled", item.link);
     const date = item.date && item.date.toLocaleString();
-    const image = item.image && imageLayout !== "hide" && imageLink(item.image, imageLayout);
-    const lines = {
+    const image = item.image && imageLayout !== "hide" && imageLink(item.image);
+    const layouts = {
       top: [image, title, date, item.summary],
       middle: [title, date, image, item.summary],
       bottom: [title, date, item.summary, image],
-    }[imageLayout] ?? [title, date, item.summary];
-    const floated = image && (imageLayout === "left" || imageLayout === "right");
-    return [...(floated ? [image] : []), ...joinLines(lines.filter(Boolean))];
+    };
+    return joinLines((layouts[imageLayout] ?? layouts.middle).filter(Boolean));
   }
 
-  // A click opens the image alone in a new tab. The class places a left or right image.
-  function imageLink(src, imageLayout) {
+  // A click opens the image alone in a new tab.
+  function imageLink(src) {
     const img = el("img", [], { src, alt: "", loading: "lazy" });
-    return el("a", [img], { href: src, target: "_blank", rel: "noopener", class: imageLayout });
+    return el("a", [img], { href: src, target: "_blank", rel: "noopener" });
   }
 
   // Inline margins of the body for each columnAlign setting. 8px is the browser's default body margin.

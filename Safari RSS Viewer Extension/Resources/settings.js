@@ -6,7 +6,7 @@
   //   lineWidth: maximum characters per line on feed pages
   //   columnAlign: position of the text column on feed pages: "left", "center" or "right"
   //   textAlign: alignment of the lines in the text column: "left", "center" or "right"
-  //   images:    where item images go: "hide", "top", "middle", "bottom", "left" or "right"
+  //   images:    where item images go: "hide", "top", "middle" or "bottom"
   //   imageSize: largest image width: "small", "medium", "large" (column width) or "original"
   const DEFAULTS = {
     theme: "auto",

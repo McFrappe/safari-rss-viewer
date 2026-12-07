@@ -69,6 +69,7 @@
             { "path": "Resources/parser.js", "target-membership": [ "Safari RSS Viewer Extension/resources" ] },
             { "path": "Resources/content.js", "target-membership": [ "Safari RSS Viewer Extension/resources" ] },
             { "path": "Resources/render.js", "target-membership": [ "Safari RSS Viewer Extension/resources" ] },
+            { "path": "Resources/dates.js", "target-membership": [ "Safari RSS Viewer Extension/resources" ] },
             { "path": "Resources/settings.js", "target-membership": [ "Safari RSS Viewer Extension/resources" ] },
             { "path": "Resources/popup.js", "target-membership": [ "Safari RSS Viewer Extension/resources" ] },
           ],

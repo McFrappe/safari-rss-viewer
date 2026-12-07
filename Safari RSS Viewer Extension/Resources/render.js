@@ -34,8 +34,11 @@
     document.replaceChild(html, document.documentElement);
   }
 
+  // Inline margins of the body for each columnAlign setting. 8px is the browser's default body margin.
+  const COLUMN_MARGINS = { left: "8px auto", center: "auto", right: "auto 8px" };
+
   // Applies the settings present in `settings` (see settings.js) to the rendered page.
-  function applySettings({ theme, lineWidth }) {
+  function applySettings({ theme, lineWidth, columnAlign, textAlign }) {
     // color-scheme switches the browser's default colors (background, text, links).
     if (theme !== undefined) {
       document.documentElement.style.colorScheme = theme === "light" || theme === "dark" ? theme : "light dark";
@@ -43,6 +46,12 @@
     // The font is monospace, so 1ch is one character: lines wrap at lineWidth characters.
     if (lineWidth !== undefined) {
       document.body.style.maxWidth = `${lineWidth}ch`;
+    }
+    if (columnAlign !== undefined) {
+      document.body.style.marginInline = COLUMN_MARGINS[columnAlign] ?? COLUMN_MARGINS.left;
+    }
+    if (textAlign !== undefined) {
+      document.body.style.textAlign = textAlign;
     }
   }
 

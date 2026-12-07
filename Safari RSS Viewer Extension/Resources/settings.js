@@ -4,7 +4,9 @@
   // Feed page settings, edited in the popup and stored in browser.storage.local.
   //   theme:     "auto" (follow the system), "light" or "dark"
   //   lineWidth: maximum characters per line on feed pages
-  const DEFAULTS = { theme: "auto", lineWidth: 80 };
+  //   columnAlign: position of the text column on feed pages: "left", "center" or "right"
+  //   textAlign: alignment of the lines in the text column: "left", "center" or "right"
+  const DEFAULTS = { theme: "auto", lineWidth: 80, columnAlign: "left", textAlign: "left" };
 
   // Resolves to every setting, with defaults filled in for unset ones.
   globalThis.loadSettings = () => browser.storage.local.get(DEFAULTS);

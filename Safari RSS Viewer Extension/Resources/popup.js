@@ -5,9 +5,9 @@
   // Open feed pages apply changes immediately.
   const settings = await loadSettings();
 
-  for (const radio of document.querySelectorAll('input[name="theme"]')) {
-    radio.checked = radio.value === settings.theme;
-    radio.addEventListener("change", () => saveSetting("theme", radio.value));
+  for (const radio of document.querySelectorAll('input[type="radio"]')) {
+    radio.checked = radio.value === settings[radio.name];
+    radio.addEventListener("change", () => saveSetting(radio.name, radio.value));
   }
 
   const lineWidthInput = document.querySelector('input[name="lineWidth"]');

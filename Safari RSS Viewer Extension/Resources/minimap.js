@@ -1,8 +1,8 @@
 (() => {
   "use strict";
 
-  // A skeleton of the page on the right edge, like the Xcode minimap: each word is a bar and each
-  // image a box, at its place on the page, scaled down. The highlighted box is the visible part of
+  // A skeleton of the page on the right edge, like the Xcode minimap: each word is a bar at its
+  // place on the page, scaled down, and each loaded image is drawn as a small copy. The highlighted box is the visible part of
   // the page: drag it, or click anywhere, to scroll.
   const XHTML = "http://www.w3.org/1999/xhtml";
   const WIDTH = 120;
@@ -109,10 +109,11 @@
   }
 
   // Returns a shape for each word and image: x from the body's left edge, y from the top of the page.
+  // An image that is still loading is drawn once it loads.
   function measure() {
     const origin = document.body.getBoundingClientRect();
     const shapes = [];
-    const add = (rect, color, image) => {
+    const add = (rect, color, image = null) => {
       if (rect.width === 0 || rect.height === 0) return;
       shapes.push({
         x: rect.left - origin.left,
@@ -132,11 +133,12 @@
       for (const word of node.data.matchAll(WORD)) {
         range.setStart(node, word.index);
         range.setEnd(node, word.index + word[0].length);
-        for (const rect of range.getClientRects()) add(rect, color, false);
+        for (const rect of range.getClientRects()) add(rect, color);
       }
     }
     for (const img of document.body.querySelectorAll("img")) {
-      add(img.getBoundingClientRect(), getComputedStyle(document.body).color, true);
+      if (!img.complete) img.addEventListener("load", () => schedule(), { once: true });
+      add(img.getBoundingClientRect(), null, img);
     }
     return shapes;
   }
@@ -159,13 +161,15 @@
       if (y + height < 0 || y > viewHeight) continue;
       const x = shape.x * scale;
       const width = Math.max(shape.width * scale, 1);
-      context.fillStyle = shape.color;
       if (shape.image) {
-        context.globalAlpha = 0.2;
-        context.fillRect(x, y, width, height);
+        if (shape.image.complete && shape.image.naturalWidth > 0) {
+          context.globalAlpha = 1;
+          context.drawImage(shape.image, x, y, width, height);
+        }
       } else {
         const bar = Math.max(height * 0.6, 1);
         context.globalAlpha = 0.55;
+        context.fillStyle = shape.color;
         context.fillRect(x, y + (height - bar) / 2, width, bar);
       }
     }

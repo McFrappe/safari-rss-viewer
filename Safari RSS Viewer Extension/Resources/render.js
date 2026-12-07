@@ -34,7 +34,7 @@
   }
 
   // Settings that change the page content, so the page is rendered again when they change.
-  const RENDER_SETTINGS = ["images", "dateFormat", "summary", "sort"];
+  const RENDER_SETTINGS = ["images", "dateFormat", "summary"];
 
   const STYLE = `body {
   overflow-wrap: anywhere
@@ -61,21 +61,15 @@ pre {
   }
 
   function feedBlocks(feed, settings, toggle) {
-    const items = settings.sort === "newest" ? newestFirst(feed.items) : feed.items;
     return [
       [toggle],
       joinLines([link(feed.title || "Untitled feed", feed.link), feed.description].filter(Boolean)),
-      ...items.map((item) => itemBlock(item, settings)),
+      ...feed.items.map((item) => itemBlock(item, settings)),
     ];
   }
 
   function sourceBlocks(source, toggle) {
     return [[toggle], [el("pre", [source])]];
-  }
-
-  // Items without a date go last.
-  function newestFirst(items) {
-    return [...items].sort((a, b) => (b.date ?? -Infinity) - (a.date ?? -Infinity));
   }
 
   // The image gets its own line: above the title (top), before the summary (middle) or after it (bottom).

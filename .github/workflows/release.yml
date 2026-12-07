@@ -1,0 +1,31 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+
+      - name: Package
+        run: |
+          mkdir dmg
+          ditto "build/Safari RSS Viewer.app" "dmg/Safari RSS Viewer.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Safari RSS Viewer" -srcfolder dmg -format UDZO -o SafariRSSViewer.dmg
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" SafariRSSViewer.dmg --title "$GITHUB_REF_NAME" --generate-notes

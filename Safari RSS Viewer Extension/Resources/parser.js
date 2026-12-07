@@ -8,13 +8,14 @@
     content: "http://purl.org/rss/1.0/modules/content/",
     dc: "http://purl.org/dc/elements/1.1/",
     xml: "http://www.w3.org/XML/1998/namespace",
+    media: "http://search.yahoo.com/mrss/",
   };
 
   // Parses an RSS 2.0, RSS 1.0 (RDF) or Atom feed.
   //   input:   XML string or an already-parsed Document.
   //   baseUrl: the feed's own URL, used to resolve relative links.
-  // Returns { title, link, description, items: [{ title, link, date, summary }] }.
-  // Text fields are plain text ("" when missing), links are absolute http(s) URLs or null,
+  // Returns { title, link, description, items: [{ title, link, date, summary, image }] }.
+  // Text fields are plain text ("" when missing), links and image are absolute http(s) URLs or null,
   // and date is a Date or null.
   // Throws on malformed XML or a document that is not a feed.
   function parseFeed(input, baseUrl) {
@@ -63,6 +64,12 @@
         link: safeUrl(text(child(item, ns, "link")), resolveBase(item, baseUrl)),
         date: parseDate(text(child(item, ns, "pubDate")) || text(child(item, NS.dc, "date"))),
         summary: htmlText(child(item, ns, "description")) || htmlText(child(item, NS.content, "encoded")),
+        image: firstImage([
+          ...mediaImages(item),
+          ...children(item, null, "enclosure").filter(isImage).map((e) => [e.getAttribute("url"), e]),
+          htmlImage(child(item, ns, "description")),
+          htmlImage(child(item, NS.content, "encoded")),
+        ], baseUrl),
       })),
     };
   }
@@ -77,6 +84,14 @@
         link: atomLink(entry, baseUrl),
         date: parseDate(text(child(entry, NS.atom, "updated")) || text(child(entry, NS.atom, "published"))),
         summary: atomText(child(entry, NS.atom, "summary")) || atomText(child(entry, NS.atom, "content")),
+        image: firstImage([
+          ...mediaImages(entry),
+          ...children(entry, NS.atom, "link")
+            .filter((l) => l.getAttribute("rel") === "enclosure" && isImage(l))
+            .map((l) => [l.getAttribute("href"), l]),
+          isHtml(child(entry, NS.atom, "summary")) ? htmlImage(child(entry, NS.atom, "summary")) : null,
+          isHtml(child(entry, NS.atom, "content")) ? htmlImage(child(entry, NS.atom, "content")) : null,
+        ], baseUrl),
       })),
     };
   }
@@ -94,8 +109,42 @@
   // type="text" (the default) and type="xhtml" read correctly as text content.
   function atomText(el) {
     if (!el) return "";
-    const type = (el.getAttribute("type") || "text").toLowerCase();
-    return type === "html" || type === "text/html" ? htmlText(el) : text(el);
+    return isHtml(el) ? htmlText(el) : text(el);
+  }
+
+  function isHtml(el) {
+    const type = (el?.getAttribute("type") || "text").toLowerCase();
+    return type === "html" || type === "text/html";
+  }
+
+  // Candidates are [url, element] pairs; the element gives the xml:base for a relative url.
+  function firstImage(candidates, baseUrl) {
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const [url, el] = candidate;
+      const image = safeUrl(url, resolveBase(el, baseUrl));
+      if (image) return image;
+    }
+    return null;
+  }
+
+  // Media RSS images, full size before thumbnails. media:group holds alternatives of one item.
+  function mediaImages(el) {
+    const scopes = [el, ...children(el, NS.media, "group")];
+    const contents = scopes.flatMap((s) => children(s, NS.media, "content"));
+    const thumbnails = [...scopes, ...contents].flatMap((s) => children(s, NS.media, "thumbnail"));
+    return [...contents.filter(isImage), ...thumbnails].map((e) => [e.getAttribute("url"), e]);
+  }
+
+  function isImage(el) {
+    return el.getAttribute("medium") === "image" || (el.getAttribute("type") || "").startsWith("image/");
+  }
+
+  function htmlImage(el) {
+    const html = text(el);
+    if (!html) return null;
+    const img = new DOMParser().parseFromString(html, "text/html").querySelector("img[src]");
+    return img ? [img.getAttribute("src"), el] : null;
   }
 
   // Text of an element that holds HTML (RSS description, content:encoded), as plain text.

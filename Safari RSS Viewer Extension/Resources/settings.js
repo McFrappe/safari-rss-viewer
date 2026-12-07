@@ -6,7 +6,8 @@
   //   lineWidth: maximum characters per line on feed pages
   //   columnAlign: position of the text column on feed pages: "left", "center" or "right"
   //   textAlign: alignment of the lines in the text column: "left", "center" or "right"
-  const DEFAULTS = { theme: "auto", lineWidth: 80, columnAlign: "left", textAlign: "left" };
+  //   images:    "show" or "hide" item images on feed pages
+  const DEFAULTS = { theme: "auto", lineWidth: 80, columnAlign: "left", textAlign: "left", images: "show" };
 
   // Resolves to every setting, with defaults filled in for unset ones.
   globalThis.loadSettings = () => browser.storage.local.get(DEFAULTS);

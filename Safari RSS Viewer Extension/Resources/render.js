@@ -8,25 +8,35 @@
   // Settings are read before rendering so the page never flashes the wrong colors or width.
   async function showFeed(feed) {
     const settings = await loadSettings();
-    renderFeed(feed);
+    renderFeed(feed, settings.images === "show");
     applySettings(settings);
-    onSettingsChanged(applySettings);
+    onSettingsChanged((changed) => {
+      Object.assign(settings, changed);
+      if ("images" in changed) {
+        renderFeed(feed, settings.images === "show");
+        applySettings(settings);
+      } else {
+        applySettings(changed);
+      }
+    });
   }
 
   // Replaces the current document with the feed as monospace text lines separated by <br/>.
-  function renderFeed(feed) {
+  // Hidden images are left out of the page, so they never load.
+  function renderFeed(feed, showImages) {
     const blocks = [
       [link(feed.title || "Untitled feed", feed.link), feed.description],
       ...feed.items.map((item) => [
         link(item.title || "Untitled", item.link),
         item.date && item.date.toLocaleString(),
+        showImages && item.image && el("img", [], { src: item.image, alt: "", loading: "lazy" }),
         item.summary,
       ]),
     ];
 
     const html = el("html", [
       el("head", [
-        el("style", ["body {\n  font-family: monospace;\n  overflow-wrap: anywhere\n}"]),
+        el("style", ["body {\n  font-family: monospace;\n  overflow-wrap: anywhere\n}\nimg {\n  max-width: 100%;\n  height: auto\n}"]),
         el("title", [feed.title || "Feed"]),
       ]),
       el("body", blocks.flatMap((block) => [...joinLines(block.filter(Boolean)), br(), br()])),

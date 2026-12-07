@@ -191,6 +191,87 @@ const cases = [
   },
 
   {
+    name: "RSS 2.0 images: media:content, media:group thumbnail, enclosure, HTML <img>, unsafe and missing",
+    xml: `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Images</title>
+    <item>
+      <title>Media content before thumbnail</title>
+      <media:thumbnail url="https://example.com/thumb.jpg"/>
+      <media:content url="https://example.com/full.jpg" medium="image"/>
+    </item>
+    <item>
+      <title>Video thumbnail in a group</title>
+      <media:group>
+        <media:content url="https://example.com/video.mp4" type="video/mp4">
+          <media:thumbnail url="https://example.com/video.jpg"/>
+        </media:content>
+      </media:group>
+    </item>
+    <item>
+      <title>Image enclosure, audio enclosure skipped</title>
+      <enclosure url="https://example.com/a.mp3" type="audio/mpeg" length="1"/>
+      <enclosure url="/img/cover.png" type="image/png" length="1"/>
+    </item>
+    <item>
+      <title>First img in content:encoded</title>
+      <description>No image here</description>
+      <content:encoded><![CDATA[<p><img src="pics/one.jpg"><img src="pics/two.jpg"></p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Unsafe image dropped</title>
+      <media:content url="javascript:alert(1)" medium="image"/>
+    </item>
+    <item>
+      <title>No image</title>
+    </item>
+  </channel>
+</rss>`,
+    expect: {
+      items: [
+        { image: "https://example.com/full.jpg" },
+        { image: "https://example.com/video.jpg" },
+        { image: "https://example.com/img/cover.png" },
+        { image: "https://example.com/pics/one.jpg" },
+        { image: null },
+        { image: null },
+      ],
+    },
+  },
+
+  {
+    name: "Atom images: link rel=enclosure, YouTube-style media:group, HTML content",
+    xml: `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <title>Atom images</title>
+  <entry>
+    <title>Enclosure</title>
+    <link rel="enclosure" type="image/jpeg" href="https://example.com/e.jpg"/>
+  </entry>
+  <entry>
+    <title>Media group</title>
+    <media:group><media:thumbnail url="https://i.example.com/v/hq.jpg" width="480" height="360"/></media:group>
+  </entry>
+  <entry>
+    <title>HTML content</title>
+    <content type="html">&lt;img src="https://example.com/c.gif"&gt;</content>
+  </entry>
+  <entry>
+    <title>Text content is not HTML</title>
+    <content type="text">&lt;img src="https://example.com/no.gif"&gt;</content>
+  </entry>
+</feed>`,
+    expect: {
+      items: [
+        { image: "https://example.com/e.jpg" },
+        { image: "https://i.example.com/v/hq.jpg" },
+        { image: "https://example.com/c.gif" },
+        { image: null },
+      ],
+    },
+  },
+
+  {
     name: "Malformed XML throws",
     xml: `<rss version="2.0"><channel><title>Broken</channel></rss>`,
     throws: true,

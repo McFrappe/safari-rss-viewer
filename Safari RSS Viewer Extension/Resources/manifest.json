@@ -7,11 +7,21 @@
     "default_title": "Safari RSS Viewer",
     "default_popup": "popup.html"
   },
-  "permissions": ["storage"],
+  "permissions": [
+    "storage"
+  ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["settings.js", "parser.js", "render.js", "content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "settings.js",
+        "parser.js",
+        "dates.js",
+        "render.js",
+        "content.js"
+      ],
       "run_at": "document_end"
     }
   ]

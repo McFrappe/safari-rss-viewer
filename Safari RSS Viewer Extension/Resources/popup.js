@@ -4,10 +4,8 @@
   // Shows the saved settings (see settings.js) in the form and saves changes.
   // Open feed pages apply changes immediately.
   const settings = await loadSettings();
-  const lineWidth = document.querySelector('input[name="lineWidth"]');
-  const lineWidthOutput = document.querySelector('output[for="lineWidth"]');
+  const sliders = document.querySelectorAll('input[type="range"]');
   const imageSize = document.querySelector('select[name="imageSize"]');
-  const FULL_WIDTH = Number(lineWidth.max);
 
   function save(key, value) {
     settings[key] = value;
@@ -16,7 +14,11 @@
   }
 
   function update() {
-    lineWidthOutput.value = settings.lineWidth === "full" ? "Full" : `${settings.lineWidth} ch`;
+    for (const slider of sliders) {
+      const value = settings[slider.name];
+      document.querySelector(`output[for="${slider.id}"]`).value =
+        value === "full" ? "Full" : `${value} ${slider.dataset.unit}`;
+    }
     imageSize.disabled = settings.images === "hide";
   }
 
@@ -30,10 +32,25 @@
     select.addEventListener("change", () => save(select.name, select.value));
   }
 
-  lineWidth.value = settings.lineWidth === "full" ? FULL_WIDTH : settings.lineWidth;
-  lineWidth.addEventListener("input", () => {
-    const value = Number(lineWidth.value);
-    save("lineWidth", value === FULL_WIDTH ? "full" : value);
+  // A slider with data-full saves "full" at its last step.
+  for (const slider of sliders) {
+    const full = "full" in slider.dataset ? Number(slider.max) : null;
+    slider.value = settings[slider.name] === "full" ? full : settings[slider.name];
+    slider.addEventListener("input", () => {
+      const value = Number(slider.value);
+      save(slider.name, value === full ? "full" : value);
+    });
+  }
+
+  document.getElementById("reset").addEventListener("click", async () => {
+    await resetSettings();
+    location.reload();
+  });
+
+  document.getElementById("github").addEventListener("click", (event) => {
+    event.preventDefault();
+    browser.tabs.create({ url: event.currentTarget.href });
+    window.close();
   });
 
   update();

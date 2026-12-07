@@ -8,8 +8,18 @@
   //   textAlign: alignment of the lines in the text column: "left", "center" or "right"
   //   images:    where item images go: "hide", "top", "middle" or "bottom"
   //   imageSize: largest image width: "small", "medium", "large" (column width) or "original"
+  //   font:       "mono", "serif" or "sans"
+  //   fontSize:   text size in pixels
+  //   lineHeight: "compact", "normal" or "relaxed"
+  //   dateFormat: "absolute", "relative" or "hidden"
+  //   openLinks:  "same" or "new" tab
   const DEFAULTS = {
     theme: "auto",
+    font: "mono",
+    fontSize: 13,
+    lineHeight: "compact",
+    dateFormat: "absolute",
+    openLinks: "same",
     lineWidth: 80,
     columnAlign: "left",
     textAlign: "left",
@@ -21,6 +31,8 @@
   globalThis.loadSettings = () => browser.storage.local.get(DEFAULTS);
 
   globalThis.saveSetting = (key, value) => browser.storage.local.set({ [key]: value });
+
+  globalThis.resetSettings = () => browser.storage.local.remove(Object.keys(DEFAULTS));
 
   // Calls listener with only the settings that changed. A removed setting reports its default.
   globalThis.onSettingsChanged = (listener) => {

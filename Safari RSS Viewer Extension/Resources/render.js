@@ -8,12 +8,12 @@
   // Settings are read before rendering so the page never flashes the wrong colors or width.
   async function showFeed(feed) {
     const settings = await loadSettings();
-    renderFeed(feed, settings.images);
+    renderFeed(feed, settings);
     applySettings(settings);
     onSettingsChanged((changed) => {
       Object.assign(settings, changed);
-      if ("images" in changed) {
-        renderFeed(feed, settings.images);
+      if (RENDER_SETTINGS.some((key) => key in changed)) {
+        renderFeed(feed, settings);
         applySettings(settings);
       } else {
         applySettings(changed);
@@ -21,8 +21,10 @@
     });
   }
 
+  // Settings that change the page content, so the page is rendered again when they change.
+  const RENDER_SETTINGS = ["images", "dateFormat"];
+
   const STYLE = `body {
-  font-family: monospace;
   overflow-wrap: anywhere
 }
 img {
@@ -30,16 +32,17 @@ img {
   height: auto
 }`;
 
-  // Replaces the current document with the feed as monospace text lines separated by <br/>.
-  // imageLayout is the images setting; with "hide" no <img> is created, so no image loads.
-  function renderFeed(feed, imageLayout) {
+  // Replaces the current document with the feed as text lines separated by <br/>.
+  // With images "hide" no <img> is created, so no image loads.
+  function renderFeed(feed, { images, dateFormat }) {
     const blocks = [
       joinLines([link(feed.title || "Untitled feed", feed.link), feed.description].filter(Boolean)),
-      ...feed.items.map((item) => itemBlock(item, imageLayout)),
+      ...feed.items.map((item) => itemBlock(item, images, dateFormat)),
     ];
 
     const html = el("html", [
       el("head", [
+        el("base", []),
         el("style", [STYLE]),
         el("title", [feed.title || "Feed"]),
       ]),
@@ -49,9 +52,9 @@ img {
   }
 
   // The image gets its own line: above the title (top), before the summary (middle) or after it (bottom).
-  function itemBlock(item, imageLayout) {
+  function itemBlock(item, imageLayout, dateFormat) {
     const title = link(item.title || "Untitled", item.link);
-    const date = item.date && item.date.toLocaleString();
+    const date = formatDate(item.date, dateFormat);
     const image = item.image && imageLayout !== "hide" && imageLink(item.image);
     const layouts = {
       top: [image, title, date, item.summary],
@@ -73,13 +76,22 @@ img {
   // Largest image width for each imageSize setting. The column is at most lineWidth characters wide.
   const IMAGE_MAX_WIDTHS = { small: "min(16ch, 100%)", medium: "min(40ch, 100%)", large: "100%", original: "none" };
 
+  const FONTS = {
+    mono: "ui-monospace, monospace",
+    serif: "ui-serif, Georgia, serif",
+    sans: "-apple-system, system-ui, sans-serif",
+  };
+
+  const LINE_HEIGHTS = { compact: "normal", normal: "1.5", relaxed: "1.8" };
+
   // Applies the settings present in `settings` (see settings.js) to the rendered page.
-  function applySettings({ theme, lineWidth, columnAlign, textAlign, imageSize }) {
+  function applySettings(settings) {
+    const { theme, lineWidth, columnAlign, textAlign, imageSize, font, fontSize, lineHeight, openLinks } = settings;
     // color-scheme switches the browser's default colors (background, text, links).
     if (theme !== undefined) {
       document.documentElement.style.colorScheme = theme === "light" || theme === "dark" ? theme : "light dark";
     }
-    // The font is monospace, so 1ch is one character: lines wrap at lineWidth characters.
+    // 1ch is the width of "0": one character in a monospace font, close to an average one otherwise.
     if (lineWidth !== undefined) {
       document.body.style.maxWidth = lineWidth === "full" ? "none" : `${lineWidth}ch`;
     }
@@ -91,6 +103,19 @@ img {
     }
     if (imageSize !== undefined) {
       document.body.style.setProperty("--image-max-width", IMAGE_MAX_WIDTHS[imageSize] ?? IMAGE_MAX_WIDTHS.large);
+    }
+    if (font !== undefined) {
+      document.body.style.fontFamily = FONTS[font] ?? FONTS.mono;
+    }
+    if (fontSize !== undefined) {
+      document.body.style.fontSize = `${fontSize}px`;
+    }
+    if (lineHeight !== undefined) {
+      document.body.style.lineHeight = LINE_HEIGHTS[lineHeight] ?? LINE_HEIGHTS.compact;
+    }
+    // Image links always open in a new tab; their own target overrides <base>.
+    if (openLinks !== undefined) {
+      document.querySelector("base").target = openLinks === "new" ? "_blank" : "_self";
     }
   }
 

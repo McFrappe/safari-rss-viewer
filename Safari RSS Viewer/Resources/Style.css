@@ -2,12 +2,15 @@
     -webkit-user-select: none;
     -webkit-user-drag: none;
     cursor: default;
+    box-sizing: border-box;
 }
 
 :root {
     color-scheme: light dark;
 
-    --spacing: 20px;
+    --secondary: light-dark(rgb(0 0 0 / 55%), rgb(255 255 255 / 55%));
+    --group: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 6%));
+    --separator: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
 }
 
 html {
@@ -16,16 +19,58 @@ html {
 
 body {
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-direction: column;
+    justify-content: center;
+    gap: 20px;
+    margin: 0;
+    padding: 24px 32px;
+    min-height: 100%;
+    font: -apple-system-body;
+}
 
-    gap: var(--spacing);
-    margin: 0 calc(var(--spacing) * 2);
-    height: 100%;
-
-    font: -apple-system-short-body;
+header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
     text-align: center;
+}
+
+h1 {
+    margin: 4px 0 0;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+p {
+    margin: 0;
+}
+
+.tagline {
+    color: var(--secondary);
+}
+
+.status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-weight: 500;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--secondary);
+}
+
+body.state-on .dot {
+    background: #30d158;
+}
+
+body.state-off .dot {
+    background: #ff9f0a;
 }
 
 body:not(.state-on, .state-off) :is(.state-on, .state-off) {
@@ -40,6 +85,73 @@ body.state-off :is(.state-on, .state-unknown) {
     display: none;
 }
 
+.steps {
+    margin: 0;
+    padding: 0 14px;
+    list-style: none;
+    counter-reset: step;
+    background: var(--group);
+    border-radius: 10px;
+}
+
+.steps li {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 10px;
+    padding: 12px 0;
+    counter-increment: step;
+}
+
+.steps li + li {
+    border-top: 1px solid var(--separator);
+}
+
+.steps li::before {
+    content: counter(step);
+    grid-row: span 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--separator);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.steps span {
+    color: var(--secondary);
+}
+
+.steps em {
+    font-style: normal;
+    color: CanvasText;
+}
+
+footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
 button {
-    font-size: 1em;
+    font: inherit;
+}
+
+.github {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--secondary);
+    text-decoration: none;
+}
+
+.github:hover {
+    color: CanvasText;
+}
+
+.github svg {
+    width: 16px;
+    height: 16px;
 }

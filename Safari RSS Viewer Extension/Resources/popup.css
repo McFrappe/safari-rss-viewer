@@ -1,4 +1,52 @@
-:root { color-scheme: light dark; }
-body { margin: 0; padding: 16px 24px; font: -apple-system-body; width: max-content; }
-h1 { font-size: 1.25rem; margin: 0; }
-p { margin: 8px 0 0; max-width: 320px; }
+:root {
+  color-scheme: light dark;
+  --group: light-dark(rgb(0 0 0 / 4%), rgb(255 255 255 / 6%));
+  --track: light-dark(rgb(0 0 0 / 7%), rgb(0 0 0 / 25%));
+  --thumb: light-dark(#fff, rgb(255 255 255 / 24%));
+  --separator: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
+  --secondary: light-dark(rgb(0 0 0 / 50%), rgb(255 255 255 / 55%));
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 14px 14px 16px;
+  width: 300px;
+  font: 13px -apple-system, system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+h1 { font-size: 13px; font-weight: 600; margin: 0 0 10px 2px; }
+h2 { font-size: 11px; font-weight: 600; color: var(--secondary); margin: 0 0 4px 10px; }
+section + section { margin-top: 12px; }
+
+.group { background: var(--group); border-radius: 10px; padding: 0 10px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; }
+.row + .row { border-top: 1px solid var(--separator); }
+
+.segmented { display: flex; padding: 2px; border-radius: 7px; background: var(--track); }
+.segmented label { position: relative; display: flex; }
+.segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; }
+.segmented span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+}
+.segmented input:checked + span {
+  background: var(--thumb);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 18%), 0 0 0 0.5px rgb(0 0 0 / 8%);
+}
+.segmented input:focus-visible + span { outline: 2px solid -webkit-focus-ring-color; outline-offset: 1px; }
+.segmented svg { width: 16px; height: 16px; }
+
+.slider { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; }
+.slider input { flex: 1; max-width: 150px; margin: 0; }
+output { min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--secondary); }
+
+select { font: inherit; }

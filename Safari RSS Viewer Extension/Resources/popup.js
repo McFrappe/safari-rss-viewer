@@ -4,21 +4,33 @@
   // Shows the saved settings (see settings.js) in the form and saves changes.
   // Open feed pages apply changes immediately.
   const settings = await loadSettings();
+  const lineWidth = document.querySelector('input[name="lineWidth"]');
+  const lineWidthOutput = document.querySelector('output[for="lineWidth"]');
+  const imageSize = document.querySelector('select[name="imageSize"]');
+
+  function save(key, value) {
+    settings[key] = value;
+    saveSetting(key, value);
+    update();
+  }
+
+  function update() {
+    lineWidthOutput.value = `${settings.lineWidth} ch`;
+    imageSize.disabled = settings.images === "hide";
+  }
 
   for (const radio of document.querySelectorAll('input[type="radio"]')) {
     radio.checked = radio.value === settings[radio.name];
-    radio.addEventListener("change", () => saveSetting(radio.name, radio.value));
+    radio.addEventListener("change", () => save(radio.name, radio.value));
   }
 
-  const lineWidthInput = document.querySelector('input[name="lineWidth"]');
-  lineWidthInput.value = settings.lineWidth;
-  lineWidthInput.addEventListener("change", () => {
-    // Save only whole numbers within the input's min/max; otherwise show the saved value again.
-    if (lineWidthInput.value !== "" && lineWidthInput.validity.valid) {
-      settings.lineWidth = Number(lineWidthInput.value);
-      saveSetting("lineWidth", settings.lineWidth);
-    } else {
-      lineWidthInput.value = settings.lineWidth;
-    }
-  });
+  for (const select of document.querySelectorAll("select")) {
+    select.value = settings[select.name];
+    select.addEventListener("change", () => save(select.name, select.value));
+  }
+
+  lineWidth.value = settings.lineWidth;
+  lineWidth.addEventListener("input", () => save("lineWidth", Number(lineWidth.value)));
+
+  update();
 })();

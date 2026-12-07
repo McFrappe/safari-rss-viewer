@@ -73,8 +73,15 @@ img {
   // Inline margins of the body for each columnAlign setting. 8px is the browser's default body margin.
   const COLUMN_MARGINS = { left: "8px auto", center: "auto", right: "auto 8px" };
 
-  // Largest image width for each imageSize setting. The column is at most lineWidth characters wide.
-  const IMAGE_MAX_WIDTHS = { small: "min(16ch, 100%)", medium: "min(40ch, 100%)", large: "100%", original: "none" };
+  // Largest image width for each imageSize setting. Pixel sizes do not change with the font size;
+  // an image is never wider than the column, except with "original".
+  const IMAGE_MAX_WIDTHS = {
+    small: "min(160px, 100%)",
+    medium: "min(320px, 100%)",
+    large: "min(640px, 100%)",
+    column: "100%",
+    original: "none",
+  };
 
   const FONTS = {
     mono: "ui-monospace, monospace",

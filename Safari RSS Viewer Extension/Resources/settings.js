@@ -7,7 +7,7 @@
   //   columnAlign: position of the text column on feed pages: "left", "center" or "right"
   //   textAlign: alignment of the lines in the text column: "left", "center" or "right"
   //   images:    where item images go: "hide", "top", "middle" or "bottom"
-  //   imageSize: largest image width: "small", "medium", "large" (column width) or "original"
+  //   imageSize: largest image width: "small", "medium", "large", "column" (column width) or "original"
   //   font:       "mono", "serif" or "sans"
   //   fontSize:   text size in pixels
   //   lineHeight: "compact", "normal" or "relaxed"

@@ -13,6 +13,9 @@
   //   lineHeight: "compact", "normal" or "relaxed"
   //   dateFormat: "absolute", "relative" or "hidden"
   //   openLinks:  "same" or "new" tab
+  //   summary:    "full", "short" (about 200 characters) or "hidden"
+  //   sort:       "feed" (the feed's order) or "newest" first
+  //   minimap:    "off" or "on"
   const DEFAULTS = {
     theme: "auto",
     font: "mono",
@@ -20,6 +23,9 @@
     lineHeight: "compact",
     dateFormat: "absolute",
     openLinks: "same",
+    summary: "full",
+    sort: "feed",
+    minimap: "off",
     lineWidth: 80,
     columnAlign: "left",
     textAlign: "left",

@@ -72,12 +72,34 @@
           <label title="Right"><input type="radio" name="textAlign" value="right" aria-label="Right"><span><svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 4h12M6 8h8M4 12h10"/></svg></span></label>
         </div>
       </div>
+      <div class="row">
+        <span id="minimap-label">Minimap</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="minimap-label">
+          <label><input type="radio" name="minimap" value="off"><span>Off</span></label>
+          <label><input type="radio" name="minimap" value="on"><span>On</span></label>
+        </div>
+      </div>
     </div>
   </section>
 
   <section>
     <h2>Items</h2>
     <div class="group">
+      <div class="row">
+        <label for="summary">Summary</label>
+        <select id="summary" name="summary">
+          <option value="full">Full</option>
+          <option value="short">Short</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </div>
+      <div class="row">
+        <span id="sort-label">Order</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="sort-label">
+          <label><input type="radio" name="sort" value="feed"><span>Feed</span></label>
+          <label><input type="radio" name="sort" value="newest"><span>Newest</span></label>
+        </div>
+      </div>
       <div class="row">
         <label for="dateFormat">Dates</label>
         <select id="dateFormat" name="dateFormat">

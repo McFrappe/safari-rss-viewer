@@ -39,13 +39,15 @@
 
   if (!isCandidate()) return;
 
+  let input;
   let feed;
   try {
-    feed = parseFeed(await feedInput(), location.href);
+    input = await feedInput();
+    feed = parseFeed(input, location.href);
   } catch (err) {
     console.info("[Safari RSS Viewer] not a feed or parse failed:", err);
     return;
   }
 
-  await showFeed(feed);
+  await showFeed(feed, typeof input === "string" ? input : new XMLSerializer().serializeToString(input));
 })();

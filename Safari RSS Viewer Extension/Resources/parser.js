@@ -14,7 +14,7 @@
   // Parses an RSS 2.0, RSS 1.0 (RDF) or Atom feed.
   //   input:   XML string or an already-parsed Document.
   //   baseUrl: the feed's own URL, used to resolve relative links.
-  // Returns { title, link, description, items: [{ title, link, date, summary, image }] }.
+  // Returns { title, link, description, items: [{ title, link, date, author, summary, image }] }.
   // Text fields are plain text ("" when missing), links and image are absolute http(s) URLs or null,
   // and date is a Date or null.
   // Throws on malformed XML or a document that is not a feed.
@@ -63,6 +63,7 @@
         title: text(child(item, ns, "title")),
         link: safeUrl(text(child(item, ns, "link")), resolveBase(item, baseUrl)),
         date: parseDate(text(child(item, ns, "pubDate")) || text(child(item, NS.dc, "date"))),
+        author: text(child(item, NS.dc, "creator")) || rssAuthor(text(child(item, ns, "author"))),
         summary: htmlText(child(item, ns, "description")) || htmlText(child(item, NS.content, "encoded")),
         image: firstImage([
           ...mediaImages(item),
@@ -83,6 +84,7 @@
         title: atomText(child(entry, NS.atom, "title")),
         link: atomLink(entry, baseUrl),
         date: parseDate(text(child(entry, NS.atom, "updated")) || text(child(entry, NS.atom, "published"))),
+        author: atomAuthor(entry) || atomAuthor(feed),
         summary: atomText(child(entry, NS.atom, "summary")) || atomText(child(entry, NS.atom, "content")),
         image: firstImage([
           ...mediaImages(entry),
@@ -94,6 +96,16 @@
         ], baseUrl),
       })),
     };
+  }
+
+  // RSS 2.0 <author> is an email address, often followed by the name: "jo@example.com (Jo Smith)".
+  function rssAuthor(value) {
+    const name = value.match(/\(([^)]+)\)\s*$/);
+    return name ? name[1].trim() : value;
+  }
+
+  function atomAuthor(el) {
+    return text(child(child(el, NS.atom, "author"), NS.atom, "name"));
   }
 
   // The rel="alternate" link, or a link with no rel (which means alternate).

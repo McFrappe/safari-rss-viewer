@@ -5,7 +5,7 @@ A safari extension to view rss content
 
 When you open an RSS or Atom feed in Safari, the extension replaces the raw XML with a plain, readable page: the feed's title, then each item's title (linked), date and summary.
 
-Click the extension's toolbar button to choose the theme (auto, light or dark), the font, text size and line spacing, the line width, the position of the text column and the alignment of the text, how dates show, whether links open in a new tab, and where item images go (or hide them) and how large they are. Click an image to open it in a new tab.
+Click the extension's toolbar button to choose the theme (auto, light or dark), the font, text size and line spacing, the line width, the position of the text column and the alignment of the text, how dates show, the summary length, the item order (feed order or newest first), whether links open in a new tab, a minimap of the page, and where item images go (or hide them) and how large they are. Click an image to open it in a new tab. The **View source** link at the top of a feed page shows the feed's XML.
 
 ## Limitations
 

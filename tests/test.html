@@ -272,6 +272,33 @@ const cases = [
   },
 
   {
+    name: "Authors: dc:creator, RSS <author> email with name, email only",
+    xml: `<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Authors</title>
+    <item><title>A</title><dc:creator>Alex</dc:creator><author>other@example.com (Other)</author></item>
+    <item><title>B</title><author>jo@example.com (Jo Smith)</author></item>
+    <item><title>C</title><author>sam@example.com</author></item>
+    <item><title>D</title></item>
+  </channel>
+</rss>`,
+    expect: {
+      items: [{ author: "Alex" }, { author: "Jo Smith" }, { author: "sam@example.com" }, { author: "" }],
+    },
+  },
+
+  {
+    name: "Atom authors: entry author, feed author as fallback",
+    xml: `<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom authors</title>
+  <author><name>Feed Team</name></author>
+  <entry><title>Own</title><author><name>Ada</name></author></entry>
+  <entry><title>Inherited</title></entry>
+</feed>`,
+    expect: { items: [{ author: "Ada" }, { author: "Feed Team" }] },
+  },
+
+  {
     name: "Malformed XML throws",
     xml: `<rss version="2.0"><channel><title>Broken</channel></rss>`,
     throws: true,

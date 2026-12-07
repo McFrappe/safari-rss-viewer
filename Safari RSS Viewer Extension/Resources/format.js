@@ -11,6 +11,8 @@
     ["second", 1],
   ];
 
+  const SHORT_SUMMARY_LENGTH = 200;
+
   // Returns the date as text for the dateFormat setting (see settings.js), or "" for "hidden".
   function formatDate(date, format) {
     if (!date || format === "hidden") return "";
@@ -24,5 +26,15 @@
     return new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(Math.round(seconds / size), unit);
   }
 
+  // Returns the summary for the summary setting (see settings.js). "short" cuts at a word boundary.
+  function formatSummary(summary, format) {
+    if (format === "hidden") return "";
+    if (format !== "short" || summary.length <= SHORT_SUMMARY_LENGTH) return summary;
+    const cut = summary.slice(0, SHORT_SUMMARY_LENGTH);
+    const space = cut.lastIndexOf(" ");
+    return `${(space > SHORT_SUMMARY_LENGTH / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+  }
+
   globalThis.formatDate = formatDate;
+  globalThis.formatSummary = formatSummary;
 })();

@@ -6,15 +6,27 @@
 
   // Replaces the current page with the parsed feed and keeps it in sync with the saved settings.
   // Settings are read before rendering so the page never flashes the wrong colors or width.
-  async function showFeed(feed) {
+  // source is the feed's XML text, shown by the "View source" link.
+  async function showFeed(feed, source) {
     const settings = await loadSettings();
-    renderFeed(feed, settings);
-    applySettings(settings);
+    let showSource = false;
+
+    function draw() {
+      const toggle = el("a", [showSource ? "View feed" : "View source"], { href: "#" });
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        showSource = !showSource;
+        draw();
+      });
+      renderPage(feed.title, showSource ? sourceBlocks(source, toggle) : feedBlocks(feed, settings, toggle));
+      applySettings(settings);
+    }
+
+    draw();
     onSettingsChanged((changed) => {
       Object.assign(settings, changed);
       if (RENDER_SETTINGS.some((key) => key in changed)) {
-        renderFeed(feed, settings);
-        applySettings(settings);
+        draw();
       } else {
         applySettings(changed);
       }
@@ -22,7 +34,7 @@
   }
 
   // Settings that change the page content, so the page is rendered again when they change.
-  const RENDER_SETTINGS = ["images", "dateFormat"];
+  const RENDER_SETTINGS = ["images", "dateFormat", "summary", "sort"];
 
   const STYLE = `body {
   overflow-wrap: anywhere
@@ -30,38 +42,55 @@
 img {
   max-width: var(--image-max-width, 100%);
   height: auto
+}
+pre {
+  white-space: pre-wrap
 }`;
 
-  // Replaces the current document with the feed as text lines separated by <br/>.
-  // With images "hide" no <img> is created, so no image loads.
-  function renderFeed(feed, { images, dateFormat }) {
-    const blocks = [
-      joinLines([link(feed.title || "Untitled feed", feed.link), feed.description].filter(Boolean)),
-      ...feed.items.map((item) => itemBlock(item, images, dateFormat)),
-    ];
-
+  // Replaces the current document with blocks of text lines; a blank line separates blocks.
+  function renderPage(title, blocks) {
     const html = el("html", [
       el("head", [
         el("base", []),
         el("style", [STYLE]),
-        el("title", [feed.title || "Feed"]),
+        el("title", [title || "Feed"]),
       ]),
       el("body", blocks.flatMap((block) => [...block, br(), br()])),
     ]);
     document.replaceChild(html, document.documentElement);
   }
 
+  function feedBlocks(feed, settings, toggle) {
+    const items = settings.sort === "newest" ? newestFirst(feed.items) : feed.items;
+    return [
+      [toggle],
+      joinLines([link(feed.title || "Untitled feed", feed.link), feed.description].filter(Boolean)),
+      ...items.map((item) => itemBlock(item, settings)),
+    ];
+  }
+
+  function sourceBlocks(source, toggle) {
+    return [[toggle], [el("pre", [source])]];
+  }
+
+  // Items without a date go last.
+  function newestFirst(items) {
+    return [...items].sort((a, b) => (b.date ?? -Infinity) - (a.date ?? -Infinity));
+  }
+
   // The image gets its own line: above the title (top), before the summary (middle) or after it (bottom).
-  function itemBlock(item, imageLayout, dateFormat) {
+  // With images "hide" no <img> is created, so no image loads.
+  function itemBlock(item, { images, dateFormat, summary }) {
     const title = link(item.title || "Untitled", item.link);
-    const date = formatDate(item.date, dateFormat);
-    const image = item.image && imageLayout !== "hide" && imageLink(item.image);
+    const byline = [formatDate(item.date, dateFormat), item.author].filter(Boolean).join(" · ");
+    const text = formatSummary(item.summary, summary);
+    const image = item.image && images !== "hide" && imageLink(item.image);
     const layouts = {
-      top: [image, title, date, item.summary],
-      middle: [title, date, image, item.summary],
-      bottom: [title, date, item.summary, image],
+      top: [image, title, byline, text],
+      middle: [title, byline, image, text],
+      bottom: [title, byline, text, image],
     };
-    return joinLines((layouts[imageLayout] ?? layouts.middle).filter(Boolean));
+    return joinLines((layouts[images] ?? layouts.middle).filter(Boolean));
   }
 
   // A click opens the image alone in a new tab.
@@ -93,7 +122,7 @@ img {
 
   // Applies the settings present in `settings` (see settings.js) to the rendered page.
   function applySettings(settings) {
-    const { theme, lineWidth, columnAlign, textAlign, imageSize, font, fontSize, lineHeight, openLinks } = settings;
+    const { theme, lineWidth, columnAlign, textAlign, imageSize, font, fontSize, lineHeight, openLinks, minimap } = settings;
     // color-scheme switches the browser's default colors (background, text, links).
     if (theme !== undefined) {
       document.documentElement.style.colorScheme = theme === "light" || theme === "dark" ? theme : "light dark";
@@ -123,6 +152,9 @@ img {
     // Image links always open in a new tab; their own target overrides <base>.
     if (openLinks !== undefined) {
       document.querySelector("base").target = openLinks === "new" ? "_blank" : "_self";
+    }
+    if (minimap !== undefined) {
+      setMinimap(minimap === "on");
     }
   }
 

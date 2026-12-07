@@ -18,7 +18,8 @@
       "js": [
         "settings.js",
         "parser.js",
-        "dates.js",
+        "format.js",
+        "minimap.js",
         "render.js",
         "content.js"
       ],

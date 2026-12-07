@@ -5,6 +5,7 @@
   --thumb: light-dark(#fff, rgb(255 255 255 / 24%));
   --separator: light-dark(rgb(0 0 0 / 9%), rgb(255 255 255 / 9%));
   --secondary: light-dark(rgb(0 0 0 / 50%), rgb(255 255 255 / 55%));
+  --control-width: 160px;
 }
 
 * { box-sizing: border-box; }
@@ -26,14 +27,16 @@ section + section { margin-top: 12px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; }
 .row + .row { border-top: 1px solid var(--separator); }
 
+.segmented, .slider, select { width: var(--control-width); flex: none; }
+
 .segmented { display: flex; padding: 2px; border-radius: 7px; background: var(--track); }
-.segmented label { position: relative; display: flex; }
+.segmented label { position: relative; display: flex; flex: 1; }
 .segmented input { position: absolute; inset: 0; margin: 0; opacity: 0; }
 .segmented span {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 32px;
+  flex: 1;
   height: 22px;
   padding: 0 8px;
   border-radius: 5px;
@@ -45,8 +48,8 @@ section + section { margin-top: 12px; }
 .segmented input:focus-visible + span { outline: 2px solid -webkit-focus-ring-color; outline-offset: 1px; }
 .segmented svg { width: 16px; height: 16px; }
 
-.slider { display: flex; align-items: center; gap: 8px; flex: 1; justify-content: flex-end; }
-.slider input { flex: 1; max-width: 150px; margin: 0; }
+.slider { display: flex; align-items: center; gap: 8px; }
+.slider input { flex: 1; min-width: 0; margin: 0; }
 output { min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--secondary); }
 
 select { font: inherit; }
